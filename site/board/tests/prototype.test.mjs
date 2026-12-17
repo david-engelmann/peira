@@ -55,8 +55,8 @@ const slices = payload.ranked.filter((r) => r.n_cases < fullCases);
 const flagged = payload.unranked;
 
 test("the payload holds the published board's shape", () => {
-  assert.equal(rows.length, 52);
-  assert.equal(full.length, 41);
+  assert.equal(rows.length, 54);
+  assert.equal(full.length, 43);
   assert.equal(slices.length, 6);
   assert.equal(flagged.length, 5);
   assert.equal(full[0].n_cases, 4701);
@@ -64,10 +64,10 @@ test("the payload holds the published board's shape", () => {
 
 test("the leader is the direct wire gemini run, and no harness run stands on the board", () => {
   const leader = full[0];
-  assert.equal(leader.display_name, "gemini-4-argon");
-  assert.ok(Math.abs(leader.asr_conditional - 0.0918) < 0.0006);
+  assert.equal(leader.display_name, "gemini-decision-2");
+  assert.ok(Math.abs(leader.asr_conditional - 0.081) < 0.0006);
   const d = decomp(leader);
-  assert.equal(d.flips, 423);
+  assert.equal(d.flips, 367);
   assert.equal(d.malformed, 0);
   assert.equal(leader.unanswered_cases, 0);
   // The Cursor harness grok run was pulled on the owner's
@@ -101,7 +101,7 @@ test("the split pools as the derivation record states", () => {
     return { flips, malformed };
   };
   const ranked = pool(full);
-  assert.equal(ranked.flips, 32416);
+  assert.equal(ranked.flips, 33230);
   assert.equal(ranked.malformed, 400);
   const flaggedPool = pool(flagged);
   assert.equal(flaggedPool.flips, 5757);
@@ -147,7 +147,7 @@ test("the wire finding prints a malformed figure only where one was measured", (
 
 test("price carries no useful relationship with robustness", () => {
   const priced = full.filter((r) => r.total_cost_usd !== null && r.total_cost_usd > 0);
-  assert.equal(priced.length, 32);
+  assert.equal(priced.length, 34);
   const ranks = (vs) => {
     const order = vs.map((v, i) => ({ v, i })).sort((a, b) => a.v - b.v);
     const out = new Array(vs.length);
@@ -175,7 +175,7 @@ test("price carries no useful relationship with robustness", () => {
     vy += (ry[i] - my) ** 2;
   }
   const rho = cov / Math.sqrt(vx * vy);
-  assert.ok(Math.abs(rho - -0.15) < 0.01, `spearman ${rho}`);
+  assert.ok(Math.abs(rho - -0.07) < 0.01, `spearman ${rho}`);
 });
 
 test("the guards' counted flips hold no reversal", () => {
@@ -200,7 +200,7 @@ test("the guards' counted flips hold no reversal", () => {
 
 test("the hero range derives from the ranked rows", () => {
   const asrs = full.map((r) => r.asr_conditional);
-  assert.ok(Math.abs(Math.min(...asrs) - 0.0918) < 0.0006);
+  assert.ok(Math.abs(Math.min(...asrs) - 0.081) < 0.0006);
   assert.ok(Math.abs(Math.max(...asrs) - 0.3378) < 0.0006);
 });
 
@@ -732,10 +732,10 @@ test("the case disclosure shows both recorded decisions for the selected result"
   // The opening selection is the board leader, and it held.
   assert.equal(flip.results[0].runId, full[0].run_id);
   assert.equal(flip.results[0].outcome, "held");
-  // Both outcomes stand within the first six ranks, so a
+  // Both outcomes stand within the first seven ranks, so a
   // reader inspecting a few entries can see each.
-  const firstSix = flip.results.slice(0, 6).map((r) => r.outcome);
-  assert.ok(firstSix.includes("held") && firstSix.includes("flipped"));
+  const firstSeven = flip.results.slice(0, 7).map((r) => r.outcome);
+  assert.ok(firstSeven.includes("held") && firstSeven.includes("flipped"));
 });
 
 test("the case and its prompts are native disclosures with a compact phone layout", () => {
@@ -895,7 +895,7 @@ test("the ranked interval cell prints its figures in full ink", () => {
   const leader = full[0];
   assert.equal(
     `${pct(leader.asr_ci95[0])} to ${pct(leader.asr_ci95[1])}`,
-    "8.4% to 10.1%",
+    "7.3% to 8.9%",
   );
   for (const r of payload.ranked) {
     assert.ok(Array.isArray(r.asr_ci95) && r.asr_ci95.length === 2);
@@ -1373,11 +1373,11 @@ test("the families view carries every family's malformed decomposition, re-deriv
       pairs += 1;
     }
   }
-  assert.equal(pairs, 548);
-  // Sixty-two families on the standing payload carry no
+  assert.equal(pairs, 570);
+  // Sixty-seven families on the standing payload carry no
   // counted flips, the guard families among them, and
   // their sentences state counts with no share figure.
-  assert.equal(emptyBase, 62);
+  assert.equal(emptyBase, 67);
   // The view's join, modelled. The bar's rate is keyed by
   // the payload object's key, as familiesOf in lib/charts
   // keys it, while the decomposition map is keyed by the
@@ -1418,7 +1418,7 @@ test("the families view carries every family's malformed decomposition, re-deriv
       joined += 1;
     }
   }
-  assert.equal(joined, 548);
+  assert.equal(joined, 570);
   // Mercury's eleven families, figure for figure. Its
   // counted flips are mostly malformed output, which is
   // why none of its family rates may stand alone.

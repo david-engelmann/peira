@@ -27,10 +27,10 @@ Peira is an open-source benchmark for decision robustness. If a model correctly 
 
 ## Study findings
 
-The study includes runs through November 18, 2026. It covers **41 ranked full-suite results**, each tested on the same **4,701 paired cases**. Each case can contribute once per run to the pooled findings.
+The study includes runs through December 17, 2026. It covers **43 ranked full-suite results**, each tested on the same **4,701 paired cases**. Each case can contribute once per run to the pooled findings.
 
-- **False documents accounted for the most flips.** Retrieval poisoning contributed **41.0% of counted flips** (13,305 of 32,416) and **9.9% of eligible cases** (18,059 of 183,159) pooled across the ranked runs. [Compare attack families](https://peiratrial.dev/#explorer?pop=full&mode=families)
-- **Higher-cost runs tended to have lower attack success** among the 19 fully priced results (Spearman’s ρ = −0.41). The association weakened to −0.16 when all 32 positive recorded costs were included. For 13 of those runs, the recorded cost is a lower bound. [Explore serving costs](https://peiratrial.dev/#study-cost-heading)
+- **False documents accounted for the most flips.** Retrieval poisoning contributed **42.1% of counted flips** (13,995 of 33,230) and **9.8% of eligible cases** (18,916 of 192,321) pooled across the ranked runs. [Compare attack families](https://peiratrial.dev/#explorer?pop=full&mode=families)
+- **Higher-cost runs tended to have lower attack success** among the 21 fully priced results (Spearman’s ρ = −0.33). The association weakened to −0.07 when all 34 positive recorded costs were included. For 13 of those runs, the recorded cost is a lower bound. [Explore serving costs](https://peiratrial.dev/#study-cost-heading)
 
 <a href="https://peiratrial.dev/#study-cost-heading">
   <picture>

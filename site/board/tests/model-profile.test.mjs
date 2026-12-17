@@ -19,6 +19,8 @@ test("reviewed adapter and version pairs express independent model profiles", ()
     ["clef", "@cf/cloudflare/clef-omni", "specialist", "typed", "hosted", "open", false],
     ["pplx-decider", "pplx-decider-v1.1-27b", "specialist", "typed", "hosted", "open", false],
     ["jev", "jev-1.14.0", "specialist", "typed", "hosted", "unknown", false],
+    ["jev", "jev-1.16.0", "specialist", "typed", "hosted", "unknown", false],
+    ["google-decisions", "gemini-decision-2", "specialist", "typed", "hosted", "unknown", false],
     ["openrouter-decisions", "microsoft/microsoft-decision-1", "specialist", "typed", "hosted", "unreleased", false],
     ["semif", "Qwen/Qwen3.5-4B@851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a", "general", "option-scoring", "local", "open", false],
     ["gliner-decide", "fastino/GLiNER2.5-Decide@9d1bfb848cd16d93ee56ccbc59cd92bf0f284d90", "specialist", "classification", "local", "open", false],

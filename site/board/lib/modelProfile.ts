@@ -52,9 +52,11 @@ const groups: [ModelProfile, string[]][] = [
   [{ kind: "specialist", interface: "typed", serving: "hosted", weights: "unknown", frontier: false }, [
     "jev|jev-1.13.0",
     "jev|jev-1.14.0",
+    "jev|jev-1.16.0",
     "mercury-decide|mercury-decide",
     "celeris|celeris-1-decision",
     "google-decisions|gemini-decision-1",
+    "google-decisions|gemini-decision-2",
   ]],
   [{ kind: "specialist", interface: "typed", serving: "hosted", weights: "unreleased", frontier: false }, [
     "openrouter-decisions|microsoft/microsoft-decision-1",
