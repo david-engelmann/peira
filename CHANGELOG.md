@@ -7,6 +7,23 @@ based on Keep a Changelog, and the project adheres to Semantic Versioning
 
 ## [Unreleased]
 
+### Jev 1.16 and Gemini Decision 2 pins
+
+- `JevAdapter` accepts `jev-1.16.0`, TypeSafe's first long-term
+  support snapshot, launched 2026-12-16, alongside `jev-1.13.0`
+  (still the default) and `jev-1.14.0`. Its standard rate of $0.042
+  per 1M input tokens, output free, is pinned in the pricing table.
+  TypeSafe's introductory half-price promotion through 2026-12-31 is
+  noted in the entry and not modeled.
+- `GoogleDecisionsAdapter` accepts `gemini-decision-2` alongside
+  `gemini-decision-1` (still the default), at $0.10 per 1M input
+  tokens with output free. The request and response shapes are
+  unchanged. Decision 2's wider `noul` range and spread-aware score
+  confidence do not change how the adapter reads an answer.
+- Both pins were checked against the live APIs on 2026-12-16 with
+  real v2 cases for every primitive. The pricing table moves to
+  `2026-12-16.1`.
+
 ### Decision-API rows report the malformed rate as not applicable
 
 - The decision-API adapters (Jev, Perplexity Decider, OpenAI

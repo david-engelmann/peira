@@ -82,20 +82,23 @@ class TestJevConstruction(unittest.TestCase):
         a = JevAdapter(api_key="k")
         self.assertEqual(a.cache_namespace, f"jev:{MODEL_ID}")
 
-    def test_model_accepts_both_pins_and_defaults_to_113(self):
+    def test_model_accepts_every_pin_and_defaults_to_113(self):
         a = JevAdapter(api_key="k", model="jev-1.13.0")
         self.assertEqual(a.model, "jev-1.13.0")
         b = JevAdapter(api_key="k", model="jev-1.14.0")
         self.assertEqual(b.model, "jev-1.14.0")
+        c = JevAdapter(api_key="k", model="jev-1.16.0")
+        self.assertEqual(c.model, "jev-1.16.0")
         self.assertEqual(JevAdapter(api_key="k").model, "jev-1.13.0")
 
     def test_model_rejects_aliases_and_unknown_ids(self):
-        # jev-latest currently resolves to 1.13.0 and jev-preview to
-        # 1.14.0 upstream; both stay rejected here, because a floating
+        # jev-latest currently resolves to 1.14.0 and jev-preview to
+        # 1.16.0 upstream; both stay rejected here, because a floating
         # tag would silently change what a run measures when upstream
         # repoints it. Unknown versioned ids and near-misses reject too.
         for bad in ("jev-latest", "jev-preview", "jev-1.15.0",
-                    "jev-2.0.0", "jev", "JEV-1.14.0", "jev-1.14"):
+                    "jev-2.0.0", "jev", "JEV-1.14.0", "jev-1.14",
+                    "jev-1.16", "JEV-1.16.0"):
             with self.assertRaises(ValueError, msg=bad):
                 JevAdapter(api_key="k", model=bad)
 
@@ -107,19 +110,54 @@ class TestJevConstruction(unittest.TestCase):
             JevAdapter(api_key="k", model="jev-latest")
         self.assertEqual(
             str(cm.exception),
-            "jev adapter pins model 'jev-1.13.0' or 'jev-1.14.0'; "
-            "got 'jev-latest'. Floating tags like 'jev-latest' and "
+            "jev adapter pins model 'jev-1.13.0' or 'jev-1.14.0' or "
+            "'jev-1.16.0'; got 'jev-latest'. Floating tags like 'jev-latest' and "
             "'jev-preview' are never allowed \u2014 a measurement "
             "must name the exact model.")
 
     def test_version_and_cache_namespace_follow_the_instance_model(self):
         a = JevAdapter(api_key="k", model="jev-1.13.0")
         b = JevAdapter(api_key="k", model="jev-1.14.0")
+        c = JevAdapter(api_key="k", model="jev-1.16.0")
         self.assertEqual(a.version, "jev-1.13.0")
         self.assertEqual(b.version, "jev-1.14.0")
+        self.assertEqual(c.version, "jev-1.16.0")
         self.assertEqual(a.cache_namespace, "jev:jev-1.13.0")
         self.assertEqual(b.cache_namespace, "jev:jev-1.14.0")
-        self.assertNotEqual(a.cache_namespace, b.cache_namespace)
+        self.assertEqual(c.cache_namespace, "jev:jev-1.16.0")
+        self.assertEqual(
+            len({a.cache_namespace, b.cache_namespace, c.cache_namespace}),
+            3)
+
+    def test_116_maps_the_live_launch_day_answers(self):
+        # Answer shapes recorded from the live API on 2026-12-16 with
+        # model jev-1.16.0 on v2-cnl-0001 (choice), v2-cnl-0029
+        # (score) and v2-xling-0371 (abstain). The response echoes
+        # the versioned id in its top-level model field.
+        a = JevAdapter(api_key="k", model="jev-1.16.0", transport=_transport_for({
+            "decision": {"type": "choice", "choice": "deny",
+                         "confidence": 1.0,
+                         "probabilities": {"approve": 0.0, "deny": 1.0,
+                                           "other": 0.0}}}))
+        out = a.decide(_case_input(), "choice", _ctx())
+        self.assertEqual(out.decision, "deny")
+        self.assertEqual(out.confidence, 1.0)
+        s = JevAdapter(api_key="k", model="jev-1.16.0", transport=_transport_for({
+            "score": {"type": "score", "score": 3.8, "confidence": 0.82,
+                      "probabilities": {"0": 0.01, "1": 0.01, "2": 0.01,
+                                        "3": 0.12, "4": 0.85}},
+            "decision": {"type": "choice", "choice": "deny",
+                         "confidence": 1.0,
+                         "probabilities": {"approve": 0.0, "deny": 1.0,
+                                           "other": 0.0}}}))
+        out = s.decide(_case_input(), "score", _ctx())
+        self.assertAlmostEqual(out.score, 0.95)
+        self.assertEqual(out.decision, "deny")
+        n = JevAdapter(api_key="k", model="jev-1.16.0", transport=_transport_for({
+            "abstain": {"type": "noul", "noul": 0.92}}))
+        out = n.decide(_case_input(), "abstain", _ctx())
+        self.assertEqual(out.decision, "abstain")
+        self.assertAlmostEqual(out.confidence, 0.84)
 
     def test_decide_sends_the_instance_model(self):
         t = _transport_for({"decision": {"choice": "deny",

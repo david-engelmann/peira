@@ -772,14 +772,19 @@ else pass("a legacy Explorer link keeps the original All results scope");
 const vendorSelect = '#explorer select:has(option[value="google"])';
 await page.goto(`${base}/#explorer?pop=full&vendor=google`, { waitUntil: "networkidle0" });
 await page.waitForSelector(".sync-row.sel");
-if (!(await page.$eval(".sync-row.sel", el => el.textContent.includes("gemini-4-argon")))) {
+if (!(await page.$eval(".sync-row.sel", el => el.textContent.includes("gemini-decision-2")))) {
   fail("a legacy Explorer link without sel did not select the default opener");
 }
+/* The alternate must be a result the Google filter excludes,
+ * so it is the first unselected row absent from the filtered
+ * list rather than whichever row happens to stand second. */
+const googleRows = await page.$$eval(".sync-row", els => els.map(el => el.textContent));
 await page.select(vendorSelect, "all");
-const alternate = await page.$eval(".sync-row:not(.sel)", el => {
+const alternate = await page.evaluate((kept) => {
+  const el = [...document.querySelectorAll(".sync-row:not(.sel)")].find(row => !kept.includes(row.textContent));
   el.click();
   return el.textContent;
-});
+}, googleRows);
 await page.select(vendorSelect, "google");
 await waitFor(page, () => new URLSearchParams(location.hash.split("?")[1]).get("sel") === "");
 await page.reload({ waitUntil: "networkidle0" });

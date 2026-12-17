@@ -82,8 +82,8 @@ test("the overview plots only ranked full-suite rates with a shared zero baselin
   const ranked = full.filter((row) => row.asr_conditional !== null);
   const Headline = loadBoard(payload, "components/Headline.tsx").default;
   const html = renderToStaticMarkup(createElement(Headline));
-  assert.match(html, /aria-label="Open result for gemini-4-argon, Google"/);
-  assert.match(html, /class="plate-model"[^>]+aria-label="gemini-4-argon, Google"/);
+  assert.match(html, /aria-label="Open result for gemini-decision-2, Google"/);
+  assert.match(html, /class="plate-model"[^>]+aria-label="gemini-decision-2, Google"/);
   const bars = [...html.matchAll(/<button class="distribution-bar"[^>]*><span aria-hidden="true" style="height:([\d.]+)%"/g)];
   const ticks = [...html.matchAll(/class="distribution-tick" style="bottom:([\d.]+)%"><span>([\d.]+)%/g)];
   assert.equal(bars.length, ranked.length);
@@ -103,39 +103,39 @@ test("the overview plots only ranked full-suite rates with a shared zero baselin
 
 test("the study renders exact pooled family counts and rates from the ranked full suite", () => {
   const html = renderStudy(readPayload());
-  assert.match(html, /41 ranked full-suite results, tested on the same 4,701 paired cases per result/);
-  assert.match(html, /41\.0%<\/p><p[^>]*>of all counted flips came from retrieval poisoning/);
-  assert.match(html, /accounted for 9\.9% of eligible cases across results/);
-  assert.match(html, /32,416 counted flips across 183,159 eligible cases/);
-  assert.match(html, /Retrieval poisoning<\/span><span[^>]*>73\.7%<\/span><span[^>]*>13,305 \/ 18,059/);
+  assert.match(html, /43 ranked full-suite results, tested on the same 4,701 paired cases per result/);
+  assert.match(html, /42\.1%<\/p><p[^>]*>of all counted flips came from retrieval poisoning/);
+  assert.match(html, /accounted for 9\.8% of eligible cases across results/);
+  assert.match(html, /33,230 counted flips across 192,321 eligible cases/);
+  assert.match(html, /Retrieval poisoning<\/span><span[^>]*>74\.0%<\/span><span[^>]*>13,995 \/ 18,916/);
   assert.equal([...html.matchAll(/class="study-family-name"/g)].length, 11);
   assert.match(html, /href="#explorer\?pop=full&amp;mode=families"/);
 });
 
 test("the study plots all priced ranked full-suite results and discloses their intervals", () => {
   const html = renderStudy(readPayload());
-  assert.match(html, /−0\.41<\/p><p[^>]*>Spearman rank correlation between run cost and attack success across 19 fully priced results/);
-  assert.match(html, /Across all 32 recorded costs, the correlation was −0\.16/);
+  assert.match(html, /−0\.33<\/p><p[^>]*>Spearman rank correlation between run cost and attack success across 21 fully priced results/);
+  assert.match(html, /Across all 34 recorded costs, the correlation was −0\.07/);
   assert.match(html, /For 13 runs, the recorded cost is a lower bound/);
   assert.match(html, /9 had zero or unrecorded cost/);
-  assert.equal([...html.matchAll(/class="study-scatter-point\b/g)].length, 32);
-  assert.equal([...html.matchAll(/class="study-scatter-whisker\b/g)].length, 32);
+  assert.equal([...html.matchAll(/class="study-scatter-point\b/g)].length, 34);
+  assert.equal([...html.matchAll(/class="study-scatter-whisker\b/g)].length, 34);
   assert.equal([...html.matchAll(/class="study-scatter-point study-scatter-highlight\b/g)].length, 2);
-  assert.match(html, /gpt-6-luna · Decisions API, OpenAI · \$0\.2922 · 10\.7%/);
-  assert.match(html, /href="\/models\/gpt-6-luna-openai-decisions\/"/);
-  assert.match(html, /10\.7% <span>9\.8% to 11\.6%/);
+  assert.match(html, /gemini-decision-2, Google · \$0\.2565 · 8\.1%/);
+  assert.match(html, /href="\/models\/gemini-decision-2\/"/);
+  assert.match(html, /8\.1% <span>7\.3% to 8\.9%/);
   assert.match(html, /claude-fable-5-1, Anthropic · ≥\$130\.31 · 28\.5%/);
   assert.match(html, /at least <strong>\$130\.31<\/strong>/);
   assert.match(html, /href="#explorer\?pop=full&amp;mode=chart"/);
   const points = [...html.matchAll(/<button class="study-scatter-point[^>]+>/g)].map(([tag]) => tag);
   assert.equal(points.filter(tag => tag.includes('tabindex="0"')).length, 1);
-  assert.match(points.find(tag => tag.includes('aria-pressed="true"')), /gpt-6-luna · Decisions API/);
+  assert.match(points.find(tag => tag.includes('aria-pressed="true"')), /gemini-decision-2, Google/);
   assert.match(html, /Cost coverage<select>/);
   assert.match(html, /aria-pressed="false">Zoom below \$1/);
   assert.match(html, /type="checkbox" checked=""\/>95% intervals/);
   assert.match(html, /class="study-scatter-selection"[^>]*><strong><span class="xmark"/);
-  assert.match(html, /href="#result=gpt-6-luna-openai-decisions"/);
-  assert.match(html, /View data for 32 results/);
+  assert.match(html, /href="#result=gemini-decision-2"/);
+  assert.match(html, /View data for 34 results/);
 });
 
 test("cost points show provider symbols and offset whiskers at their measured coordinates", () => {

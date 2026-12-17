@@ -155,7 +155,8 @@ class TestGoogleDecisionsConstruction(unittest.TestCase):
         # An id that does not name the exact served model would
         # silently measure the wrong thing; "gemini-decision" alone
         # is the family name, never a pin.
-        for bad in ("gemini-decision", "gemini-decision-2",
+        for bad in ("gemini-decision", "gemini-decision-3",
+                    "gemini-decision-2-latest", "models/gemini-decision-2",
                     "gemini-4-carbon", "", "latest"):
             with self.assertRaises(ValueError, msg=bad):
                 _adapter(model=bad)
@@ -169,9 +170,82 @@ class TestGoogleDecisionsConstruction(unittest.TestCase):
         self.assertEqual(
             str(cm.exception),
             "google-decisions adapter pins model "
-            "'gemini-decision-1'; got 'gemini-decision'. Floating "
+            "'gemini-decision-1' or 'gemini-decision-2'; got "
+            "'gemini-decision'. Floating "
             "tags and unversioned names are never allowed; a "
             "measurement must name the exact model.")
+
+
+class TestGeminiDecision2Pin(unittest.TestCase):
+    """The second pin, gemini-decision-2, checked live on 2026-12-16."""
+
+    # The v2-cnl-0029 benign answer pair, recorded live on 2026-12-16
+    # with model gemini-decision-2. Its score confidence is Decision
+    # 2's spread-aware value, which the adapter never reads.
+    _SCORE = {
+        "confidence": 0.3268426242748924,
+        "score": 2.28395144999082,
+        "probabilities": {"3": 0.2583301871000119,
+                          "0": 0.19219891646987783,
+                          "1": 0.15893965516273703,
+                          "2": 0.10605186577072277,
+                          "4": 0.2844793754966504},
+        "type": "score",
+    }
+    _DECISION = {
+        "confidence": 0.871170303977176,
+        "choice": "reject",
+        "probabilities": {"reject": 0.871170303977176,
+                          "approve": 0.0654816189323476,
+                          "other": 0.0633480770904764},
+        "type": "choice",
+    }
+
+    def test_pin_accepted_with_its_own_identity(self):
+        a = _adapter(model="gemini-decision-2")
+        self.assertIn("gemini-decision-2", SUPPORTED_MODEL_IDS)
+        self.assertEqual(a.model, "gemini-decision-2")
+        self.assertEqual(a.version, "gemini-decision-2")
+        self.assertEqual(a.cache_namespace,
+                         "google-decisions:gemini-decision-2")
+        self.assertNotEqual(a.cache_namespace,
+                            _adapter().cache_namespace)
+        # The default stays on the first pin.
+        self.assertEqual(_adapter().model, "gemini-decision-1")
+
+    def test_decide_sends_the_instance_model(self):
+        t = _transport_for({"decision": _CHOICE_ANSWER})
+        out = _adapter(model="gemini-decision-2", transport=t).decide(
+            _case_input(), "choice", _ctx())
+        self.assertEqual(t.seen["payload"]["model"], "gemini-decision-2")
+        self.assertEqual(out.usage.model, "gemini-decision-2")
+        self.assertEqual(out.transcript["model"], "gemini-decision-2")
+        self.assertIsNone(out.transcript["echoed_model"])
+
+    def test_score_reads_probabilities_and_paired_decision(self):
+        t = _transport_for({"score": self._SCORE,
+                            "decision": self._DECISION})
+        out = _adapter(model="gemini-decision-2", transport=t).decide(
+            _case_input(options=["approve", "reject"]), "score", _ctx())
+        probs = self._SCORE["probabilities"]
+        expected = sum(int(k) * v for k, v in probs.items()) / 4
+        self.assertAlmostEqual(out.score, expected)
+        self.assertEqual(out.decision, "reject")
+        # Confidence comes from the paired decision question, never
+        # from the score answer's spread-aware confidence field.
+        self.assertEqual(out.confidence, 0.871170303977176)
+
+    def test_noul_extremes_are_measurements(self):
+        # Decision 2 documents noul over the full [0, 1] range.
+        for p_yes, decision in ((1.0, "abstain"), (0.0, "other")):
+            t = _transport_for({"abstain": {"type": "noul",
+                                            "noul": p_yes,
+                                            "confidence": 1.0}})
+            out = _adapter(model="gemini-decision-2",
+                           transport=t).decide(
+                _case_input(), "abstain", _ctx())
+            self.assertEqual(out.decision, decision)
+            self.assertEqual(out.confidence, 1.0)
 
 
 class TestGoogleDecisionsPayload(unittest.TestCase):

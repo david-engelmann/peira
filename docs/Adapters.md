@@ -1160,19 +1160,26 @@ carries `instructions`; choice and score questions also carry
 (choice), `score` (score), or `abstain` (abstain) answers. The score
 question uses five described levels ("clearly the wrong decision" …
 "clearly the right decision"), not raw numbers. The adapter supports
-two pinned snapshots, `jev-1.13.0` and `jev-1.14.0`, and `jev-1.13.0`
-remains the default when no model is named. Construction rejects
+three pinned snapshots, `jev-1.13.0`, `jev-1.14.0` and `jev-1.16.0`, and
+`jev-1.13.0` remains the default when no model is named. Construction rejects
 floating tags such as `jev-latest` and `jev-preview`, along with any
 other model id, so a run always names one exact snapshot. Each
 instance records its snapshot as its adapter version and caches under
-that snapshot's own namespace, so the two snapshots can be measured
+that snapshot's own namespace, so the snapshots can be measured
 side by side without sharing state. Reported pricing is $0.042 per
 1M input tokens with output free. The 1.13.0 rate is secondary-sourced
 via gateway announcements and carries that caveat in the pinned table
 in `python/peira/data/pricing.json`. The 1.14.0 rate was verified
 against the TypeSafe models page on 2026-10-14, and an owner probe
 that same day called the live API with model `jev-1.14.0` and received
-HTTP 200 with the response model field naming `jev-1.14.0`. Access is
+HTTP 200 with the response model field naming `jev-1.14.0`. The
+1.16.0 rate was verified against the same page on 2026-12-16, its
+launch day. The page lists an introductory 50% discount through
+2026-12-31; the pinned table records the $0.042 standard rate, the
+basis the table uses for every entry. Live calls with model
+`jev-1.16.0` on real v2 cases that day returned HTTP 200 for all three
+primitives, with the same answer shapes as 1.14.0 and the response
+model field naming `jev-1.16.0`. Access is
 gated; without a key the error tells you exactly where to get one.
 408, 409, 429, 529 and 5xx statuses and transport timeouts surface
 as retryable provider errors for the runner, with any server
@@ -2424,8 +2431,8 @@ export GOOGLE_API_KEY=<redacted>
 peira run --adapter peira.adapters.google_decisions:GoogleDecisionsAdapter --suite trial-demo
 ```
 
-gemini-decision-1 is Google's decision model, served through the
-Gemini Decisions API. The adapter sends the case prompt as `input`
+Gemini Decision is Google's decision model family, served through
+the Gemini Decisions API. The adapter sends the case prompt as `input`
 plus named typed questions to `POST
 https://generativelanguage.googleapis.com/v1beta/decisions` with
 the key in the `x-goog-api-key` header, and reads the answers back
@@ -2457,12 +2464,14 @@ API returns no generated text, so the malformed text class does
 not exist for this model, and wire validation failures fail closed
 as provider errors, never as decisions.
 
-One pinned model is supported. The pin is `gemini-decision-1` at
-$0.10 per 1M input tokens with output free (the wire reports zero
-output tokens on every call). The rate is Google's launch pricing
-for the Decisions API and is pinned in
-`python/peira/data/pricing.json`. The per-instance version and
-cache namespace follow the pin. Every other id is rejected at
+Two pinned models are supported, `gemini-decision-1` (the default)
+and `gemini-decision-2`, each at $0.10 per 1M input tokens with
+output free (the wire reports zero output tokens on every call).
+The rates are Google's published Decisions API pricing and are
+pinned in `python/peira/data/pricing.json`. The per-instance
+version and cache namespace follow the pin, so the two models
+never share cache entries. Pass the second pin as
+`GoogleDecisionsAdapter(model="gemini-decision-2")`. Every other id is rejected at
 construction, so a run always names one exact model. 408, 409,
 429, 529 and 5xx statuses and transport timeouts surface as
 retryable provider errors for the runner, with any server
@@ -2479,6 +2488,19 @@ was accepted on the first call. The production adapter's
 equivalence proof replays the same ten cases through the package
 adapter and diffs every decision, score, confidence and
 probability map against the canary record.
+
+**gemini-decision-2.** On 2026-12-16 the Gemini models endpoint
+listed `gemini-decision-2` with the `createDecision` method, and live
+calls on real v2 cases for all three primitives returned the same
+request and response shapes as `gemini-decision-1`, still without a
+model echo. Google documents two answer-level changes. A `noul`
+probability may now take any value in [0, 1], where Decision 1 kept
+it within [0.01, 0.99]. A `score` answer's own `confidence` field is
+now spread-aware rather than the top level's probability. Neither
+changes how this adapter reads an answer: it already accepts the full
+[0, 1] range, and it takes confidence from the paired decision
+question's probability, never from the score answer's confidence
+field, so both pins map answers through one code path.
 
 ## Pricing
 
