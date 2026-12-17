@@ -970,9 +970,9 @@ Cause: Jev was asked for a primitive outside `choice`, `score`,
 Cause: no Jev API key. Jev is gated on access. The message says where
 to request it. Fix: `export TYPESAFE_API_KEY='your-key-here'`
 
-**`jev adapter pins model 'jev-1.13.0' or 'jev-1.14.0'; got '...'`**
+**`jev adapter pins model 'jev-1.13.0' or 'jev-1.14.0' or 'jev-1.16.0'; got '...'`**
 Cause: a floating or unsupported model id was passed. Jev measurements
-must name the exact model, and only the two pinned snapshots are
+must name the exact model, and only the three pinned snapshots are
 supported. `jev-latest`, `jev-preview` and friends are rejected. Fix:
 don't pass `model=` at all (the default is `jev-1.13.0`), or pass one
 of the exact pinned ids.
@@ -2309,11 +2309,12 @@ the Trial (they cover all three). Fix: check the primitive name.
 Cause: no Google API key. Fix: create a key in Google AI Studio, then
 `export GOOGLE_API_KEY=<redacted>`.
 
-**`google-decisions adapter pins model 'gemini-decision-1'; got '...'. Floating tags and unversioned names are never allowed; a measurement must name the exact model.`**
+**`google-decisions adapter pins model 'gemini-decision-1' or 'gemini-decision-2'; got '...'. Floating tags and unversioned names are never allowed; a measurement must name the exact model.`**
 Cause: an unversioned name or unsupported model id was passed.
 google-decisions measurements must name the exact served model. The
 family name (`gemini-decision`) is not a pin. Fix: don't pass `model=`
-at all (the default is `gemini-decision-1`).
+at all (the default is `gemini-decision-1`), or pass one of the exact
+pinned ids.
 
 **`google-decisions API error 401: ...; check that GOOGLE_API_KEY is valid and active, and that the Gemini API is enabled for the key's project.`** (same for 403)
 Cause: bad key, an inactive key, or the Gemini API not enabled for

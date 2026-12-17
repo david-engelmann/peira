@@ -1,6 +1,6 @@
-"""Google Gemini Decisions adapter (gemini-decision-1).
+"""Google Gemini Decisions adapter (gemini-decision-1, gemini-decision-2).
 
-gemini-decision-1 is Google's decision model, served through the
+Gemini Decision is Google's decision model family, served through the
 Gemini Decisions API: instead of generating text, the caller sends
 one shared input (the decision context) plus named, typed questions,
 and the API scores the options in a single forward pass. It returns
@@ -12,12 +12,24 @@ the Jev wire). The questions are Jev's builders, imported from
 imports them, so this wire sees the same decision spaces as the
 other Decisions wires and the rows stay comparable.
 
-One pinned model is supported, named by its full served id so a
-measurement always names the exact model that produced it:
+Two pinned models are supported, each named by its full served id
+so a measurement always names the exact model that produced it:
 
-- ``gemini-decision-1`` (the only pin): launched 2026-11-11.
+- ``gemini-decision-1`` (the default pin): launched 2026-11-11.
   $0.10 per 1M input tokens, output free (the wire reports zero
   output tokens on every call).
+- ``gemini-decision-2``: listed by the Gemini models endpoint and
+  priced at $0.10 per 1M input tokens, output free, on 2026-12-16.
+  Same endpoint, request shape and response shape as
+  ``gemini-decision-1``, checked against the live API on
+  2026-12-16 with real v2 cases for all three primitives. Google
+  documents two answer-level differences, neither of which this
+  adapter reads differently: a ``noul`` probability may now take
+  any value in [0, 1] (Decision 1 kept it within [0.01, 0.99]),
+  and a ``score`` answer's own ``confidence`` is now spread-aware.
+  The adapter already accepts the full [0, 1] range, and it takes
+  confidence from the paired decision question, never from the
+  score answer, so both pins map answers through the same code.
 
 Endpoint: ``POST https://generativelanguage.googleapis.com/v1beta/decisions``
 Auth: the API key travels in the ``x-goog-api-key`` header, the
@@ -124,12 +136,15 @@ from peira.adapters.jev import (
 
 SUPPORTED_MODEL_IDS = frozenset({
     "gemini-decision-1",
+    "gemini-decision-2",
 })
 """Pinned served model ids. Ids outside this table are rejected at
 construction; a measurement must name the exact model."""
 
 MODEL_ID = "gemini-decision-1"
-"""Default pinned Gemini Decisions model: the only served version."""
+"""Default pinned Gemini Decisions model. ``gemini-decision-2`` is the
+other supported pin; the default stays on the first so existing
+invocations keep measuring the model they always named."""
 
 API_KEY_ENV = "GOOGLE_API_KEY"
 """Environment variable carrying the Google API key."""
@@ -172,7 +187,7 @@ def _labels(case_input: dict[str, Any]) -> list[str]:
 
 
 class GoogleDecisionsAdapter:
-    """Decision adapter for Google's gemini-decision-1 (Decisions API)."""
+    """Decision adapter for Google's Gemini Decision models (Decisions API)."""
 
     name = "google-decisions"
     supported_primitives = frozenset({"choice", "score", "abstain"})

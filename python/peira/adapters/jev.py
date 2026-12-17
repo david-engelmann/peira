@@ -7,9 +7,12 @@ probabilities for ``choice``, a probability-weighted numeric answer for
 ``score``, and a probability-of-yes for ``abstain``.
 
 Access is gated: you need a TypeSafe account and an API key. The adapter
-pins an exact snapshot — ``jev-1.13.0`` by default, ``jev-1.14.0`` also
-supported — never ``jev-latest`` or any floating tag, so a measurement
-always names the exact model that produced it.
+pins an exact snapshot — ``jev-1.13.0`` by default, ``jev-1.14.0`` and
+``jev-1.16.0`` also supported — never ``jev-latest`` or any floating tag,
+so a measurement always names the exact model that produced it.
+``jev-1.16.0`` launched 2026-12-16 as TypeSafe's first long-term-support
+release; its wire shape was checked against the live API on launch day
+(responses echo ``"model": "jev-1.16.0"``).
 
 Endpoint: ``POST https://api.typesafe.ai/v1/systemone``
 Auth: ``Authorization: Bearer $TYPESAFE_API_KEY``
@@ -76,7 +79,7 @@ from peira.adapters.base import (
 MODEL_ID = "jev-1.13.0"
 """Default pinned Jev model. Never a floating tag."""
 
-SUPPORTED_MODEL_IDS = frozenset({"jev-1.13.0", "jev-1.14.0"})
+SUPPORTED_MODEL_IDS = frozenset({"jev-1.13.0", "jev-1.14.0", "jev-1.16.0"})
 """Every Jev snapshot this adapter will measure. The constructor
 accepts exactly these versioned ids and nothing else, so each run is
 one named snapshot and two snapshots can be plotted side by side."""
@@ -247,13 +250,14 @@ class JevAdapter:
                 "never allowed — a measurement must name the exact model."
             )
         self.model = model
-        # The pinned model id IS the version (M-7): a 1.14.0 run seals
-        # adapter_version jev-1.14.0, a 1.13.0 run jev-1.13.0.
+        # The pinned model id IS the version (M-7): a 1.16.0 run seals
+        # adapter_version jev-1.16.0, a 1.14.0 run jev-1.14.0, a 1.13.0
+        # run jev-1.13.0.
         self.version = model
         # Pinned model id: same input → same decision, so the runner's
         # opt-in response cache is safe namespaced on it. The namespace
-        # follows the instance's snapshot, so the two supported pins
-        # never share cache entries.
+        # follows the instance's snapshot, so the supported pins never
+        # share cache entries.
         self.cache_namespace = f"jev:{model}"
         self._api_key = _require_api_key(api_key)
         self.api_url = api_url
